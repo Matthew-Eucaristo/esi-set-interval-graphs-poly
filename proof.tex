@@ -70,21 +70,29 @@ Compute $L(b_v, a_{v'})$ and $R(b_v, a_{v'})$ for all pairs $(v,v')$ with $b_v <
 \]
 in $O(n^3)$ total time.
 
-\medskip\noindent\textbf{DP table ($O(n^3)$ states).}
-For $v\in V$, $r\in\mathcal{R}$, and $p\in\mathcal{P}$, define $\mathrm{DP}[v,r,p]$ to be the maximum cardinality of an independent set $B_{\mathrm{pre}} = \{v_1,\dots,v_i\}$ ending at $v_i=v$ such that:
+\medskip\noindent\textbf{DP table ($O(n^3)$ states) and exact invariant.}
+For any prefix independent set $B_i = \{v_1,\dots,v_i\}$ ($i \ge 1$) with $a_{v_1} < b_{v_1} < \dots < a_{v_i} < b_{v_i}$, let $U_i := N(B_i) \setminus N\!\left(\bigcup_{j=0}^{i-1} S_j\right)$, $p_i := \max_{0\le j\le i-1} R(G_j)$, and $r_i := \min(\{b_w : w\in U_i\}\cup\{+\infty\})$. Call $B_i$ \emph{viable} if for every $1 \le t \le i - 1$ we have either $r_t > L(G_t)$ or $r_t > a_{v_{t+1}}$.
+
+\emph{Key Dichotomy:} Suppose $B_i$ is viable and we extend it to $B_{i+1} = B_i \cup \{v_{i+1}\}$ ($a_{v_{i+1}} > b_{v_i}$). Let $L_g = L(G_i)$.
 \begin{itemize}
-  \item $p = \max_{0\le j\le i-1} R(G_j)$,
-  \item $r = \min(\{b_w : w\in U_i\}\cup\{+\infty\})$, where $U_i\subseteq N(B_{\mathrm{pre}})$ is the set of vertices not dominated by $\bigcup_{j=0}^{i-1} S_j$ (and no earlier undominated vertex has already become permanently undominatable).
+  \item If $r_i = +\infty$ or $r_i > L_g$, then by Lemma~\ref{lem:future}(1) every $w \in U_i$ is dominated by $S_i$, so $U_i \setminus N(S_i) = \varnothing$ and $\min(\{b_w : w \in U_i \setminus N(S_i)\} \cup \{+\infty\}) = +\infty =: r_{\mathrm{carry}}$.
+  \item If $r_i \le L_g$ and $r_i \le a_{v_{i+1}}$, then $B_{i+1}$ is not viable; by Lemma~\ref{lem:future}(2) no extension of $B_{i+1}$ to a larger independent set $B$ can ever dominate a vertex $w \in U_i$ with $b_w = r_i$, so $B_{i+1}$ cannot be a prefix of any ESI-set.
+  \item If $r_i \le L_g$ and $r_i > a_{v_{i+1}}$, then necessarily $S_i = \varnothing$ (and $L_g = +\infty$), because any interval $I_u \subset G_i = (b_{v_i}, a_{v_{i+1}})$ would satisfy $a_u < a_{v_{i+1}}$, forcing $L_g < a_{v_{i+1}} < r_i$, a contradiction. Since $S_i = \varnothing$, we have $U_i \setminus N(S_i) = U_i$, so $\min(\{b_w : w \in U_i \setminus N(S_i)\} \cup \{+\infty\}) = r_i =: r_{\mathrm{carry}}$ \emph{exactly}.
 \end{itemize}
-More precisely:
+Because $U_{i+1} = \bigl(U_i \setminus N(S_i)\bigr) \cup \bigl(N(v_{i+1}) \setminus N(\bigcup_{j=0}^{i} S_j)\bigr)$ and Lemma~\ref{lem:past} characterizes $N(v_{i+1}) \setminus N(\bigcup_{j=0}^{i} S_j)$ as $\{w \in N(v_{i+1}) : a_w \ge p_{i+1}\}$, it follows that for every viable $B_{i+1}$,
+\[
+  p_{i+1} = \max\bigl(p_i,\, R(G_i)\bigr) \qquad\text{and}\qquad r_{i+1} = \min\bigl(r_{\mathrm{carry}},\, \mathrm{minUndom}(v_{i+1}, p_{i+1})\bigr).
+\]
+
+Accordingly, for $v\in V$, $r\in\mathcal{R}$, and $p\in\mathcal{P}$, define $\mathrm{DP}[v,r,p]$ to be the maximum cardinality (or weight) of a viable prefix $B_i = \{v_1,\dots,v_i\}$ with $v_i = v$, $r_i = r$, and $p_i = p$ ($-\infty$ if none exists):
 \begin{itemize}
-  \item \emph{Base cases ($i=1$):} For each $v\in V$, set $p_0 = R(-\infty, a_v)$ and $r_0 = \mathrm{minUndom}(v, p_0)$, and initialize $\mathrm{DP}[v, r_0, p_0] \leftarrow 1$.
-  \item \emph{Transitions ($v \to v'$ with $a_{v'} > b_v$):} From any reachable state $(v,r,p)$, let $L_g = L(b_v, a_{v'})$, $R_g = R(b_v, a_{v'})$, and $p' = \max(p, R_g)$. If $r = +\infty$ or $r > L_g$, set $r_{\mathrm{carry}} = +\infty$; otherwise if $r \le a_{v'}$, discard this transition; otherwise set $r_{\mathrm{carry}} = r$. Finally set $r' = \min(r_{\mathrm{carry}},\, \mathrm{minUndom}(v', p'))$ and update $\mathrm{DP}[v', r', p'] \leftarrow \max(\mathrm{DP}[v', r', p'],\, \mathrm{DP}[v, r, p] + 1)$.
+  \item \emph{Base cases ($i=1$):} Every singleton $\{v\}$ is vacuously viable with $p_1 = R(-\infty, a_v)$ and $r_1 = \mathrm{minUndom}(v, p_1)$; initialize $\mathrm{DP}[v, r_1, p_1] \leftarrow 1$.
+  \item \emph{Transitions ($v \to v'$ with $a_{v'} > b_v$):} From any reachable state $(v,r,p)$, let $L_g = L(b_v, a_{v'})$, $R_g = R(b_v, a_{v'})$, and $p' = \max(p, R_g)$. If $r = +\infty$ or $r > L_g$, set $r_{\mathrm{carry}} = +\infty$; else if $r \le a_{v'}$, discard the transition; else set $r_{\mathrm{carry}} = r$. Set $r' = \min(r_{\mathrm{carry}},\, \mathrm{minUndom}(v', p'))$ and update $\mathrm{DP}[v', r', p'] \leftarrow \max(\mathrm{DP}[v', r', p'],\, \mathrm{DP}[v, r, p] + 1)$.
   \item \emph{Termination:} Return the maximum of $0$ (for $B=\varnothing$) and all $\mathrm{DP}[v, r, p]$ satisfying $r = +\infty$ or $r > L(b_v, +\infty)$.
 \end{itemize}
 
 \medskip\noindent\textbf{Correctness.}
-By induction on $i=|B_{\mathrm{pre}}|$ using Lemmas~\ref{lem:past} and~\ref{lem:future}, every valid ESI-set $B=\{v_1,\dots,v_k\}$ traces a valid transition path through states $(v_i, r_i, p_i)$ with $r_k > L(b_{v_k}, +\infty)$, and conversely every transition path reaching a terminating state $(v_k, r_k, p_k)$ with $r_k > L(b_{v_k}, +\infty)$ defines an independent set $B=\{v_1,\dots,v_k\}$ in which every $w\in N(B)$ is dominated by $\bigcup_{j=0}^k S_j = V\setminus N[B]$.
+By induction on $i = |B_i|$ using the Key Dichotomy above, $\mathrm{DP}[v, r, p]$ equals the exact maximum cardinality of a viable prefix $B_i$ ending at $v_i = v$ with parameters $(r_i, p_i) = (r, p)$. Every valid ESI-set $B = \{v_1, \dots, v_k\}$ is viable (by Lemma~\ref{lem:future}(2)) and satisfies $r_k = +\infty$ or $r_k > L(b_{v_k}, +\infty)$ (by Lemma~\ref{lem:future}(1) applied to $G_k$). Conversely, if a viable prefix $B_k$ satisfies $r_k = +\infty$ or $r_k > L(b_{v_k}, +\infty)$, then every $w \in U_k$ is dominated by $S_k$, while every $w \in N(B_k) \setminus U_k$ is already dominated by $\bigcup_{j=0}^{k-1} S_j$; hence every $w \in N(B_k)$ has a neighbor in $\bigcup_{j=0}^k S_j = V \setminus N[B_k]$, so $B_k$ is a valid ESI-set.
 
 \medskip\noindent\textbf{Complexity.}
 There are $O(n^3)$ states $(v,r,p)$ and at most $n$ transitions $v\to v'$ per state, each taking $O(1)$ time using the precomputed tables. Total running time is $O(n^4)$ and space is $O(n^3)$.
