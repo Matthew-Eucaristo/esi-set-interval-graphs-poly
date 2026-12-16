@@ -1,3 +1,5 @@
+> **Moved.** This artifact is now maintained in [`Matthew-Eucaristo/math-problems`](https://github.com/Matthew-Eucaristo/math-problems/tree/main/problems/esi-set-interval-graphs-poly). This repository is retained as a read-only historical snapshot; corrections, verification updates, issues, and pull requests should use the consolidated repository.
+
 # Polynomial-Time Algorithm for Externally Supported Independence on Interval Graphs (`arXiv:2611.28073`)
 
 Complete affirmative resolution of the **Open Question** of Dragana Božović, Tanja Dravec, and Aleksander Kelenc, *Externally supported independence in split and proper interval graphs* ([arXiv:2611.28073](https://arxiv.org/abs/2611.28073), November 2026).
